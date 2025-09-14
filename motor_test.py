@@ -1,3 +1,21 @@
+def ramp_motor(motor_func, start, end, duration, steps=20):
+    # Smoothly ramp motor speed from start to end over duration seconds
+    step_time = duration / steps
+    for i in range(steps + 1):
+        val = int(start + (end - start) * i / steps)
+        motor_func(val)
+        time.sleep(step_time)
+
+# Ramp both motors together to avoid unwanted turns
+def ramp_motors(startA, endA, startB, endB, duration, steps=20):
+    step_time = duration / steps
+    for i in range(steps + 1):
+        valA = int(startA + (endA - startA) * i / steps)
+        valB = int(startB + (endB - startB) * i / steps)
+        motorA(valA)
+        motorB(valB)
+        time.sleep(step_time)
+
 import time
 from machine import Pin, PWM, Timer
 
@@ -65,15 +83,58 @@ def stop():
     motorA(0)
     motorB(0)
 
+def test_motorA():
+    print("Testing Motor A forward (full speed)")
+    motorA(65535)
+    time.sleep(3)
+    print("Testing Motor A backward (full speed)")
+    motorA(-65535)
+    time.sleep(3)
+    motorA(0)
+    print("Motor A stopped")
+
+def test_motorB():
+    print("Testing Motor B forward (full speed)")
+    motorB(65535)
+    time.sleep(3)
+    print("Testing Motor B backward (full speed)")
+    motorB(-65535)
+    time.sleep(3)
+    motorB(0)
+    print("Motor B stopped")
+
 def demo():
-    motorA(32768)
-    motorB(32768)
-    time.sleep(1)
-    motorA(-32768)
-    motorB(-32768)
-    time.sleep(1)
+    # move robot forward
+    # get date time as yyyyMMddHHMMSS (MicroPython has no strftime)
+    dt = time.localtime()
+    datetime_str = ("%04d%02d%02d%02d%02d%02d" % (dt[0], dt[1], dt[2], dt[3], dt[4], dt[5]))
+    print(f"Starting demo at {datetime_str}: Moving forward")
+    # Ramp up forward
+    ramp_motors(0, 60000, 0, 60000, 1.0)
+    time.sleep(3)
+    # Ramp down forward
+    ramp_motors(60000, 0, 60000, 0, 1.0)
+    print(f"{datetime_str}: Moving backward")
+    # Ramp up backward
+    ramp_motors(0, -60000, 0, -60000, 1.0)
+    time.sleep(3)
+    # Ramp down backward
+    ramp_motors(-60000, 0, -60000, 0, 1.0)
+    print(f"{datetime_str}: Turning right")
+    # Ramp up turn right (A fwd, B back)
+    ramp_motors(0, 60000, 0, -60000, 1.0)
+    time.sleep(3)
+    # Ramp down turn right
+    ramp_motors(60000, 0, -60000, 0, 1.0)
+    print(f"{datetime_str}: Turning left")
+    # Ramp up turn left (A back, B fwd)
+    ramp_motors(0, -60000, 0, 60000, 1.0)
+    time.sleep(3)
+    # Ramp down turn left
+    ramp_motors(-60000, 0, 60000, 0, 1.0)
     stop()
-    
+    print(f"{datetime_str}: Stopped")
+
 def demo_loop():
     while True:
         demo()
